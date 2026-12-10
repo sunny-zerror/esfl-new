@@ -129,7 +129,7 @@ export function Select({ className = "", children, label, ...props }) {
   );
 }
 
-export function DragDrop({ className = "", onFileChange, file, ...props }) {
+export function DragDrop({ className = "", onFileChange, file, hint = "Attach any relevant files", ...props }) {
   const [dragActive, setDragActive] = React.useState(false);
   const inputRef = React.useRef(null);
 
@@ -164,13 +164,21 @@ export function DragDrop({ className = "", onFileChange, file, ...props }) {
   };
 
   return (
-    <div 
-      className={`w-full relative flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-md transition-colors duration-300 cursor-pointer ${dragActive ? "border-[#C4321B] bg-[#C4321B]/5" : "border-black/5 bg-[#ffffff] hover:bg-gray-50"} ${className}`}
+    <div
+      role="button"
+      tabIndex={0}
+      className={`w-full relative flex flex-col items-center justify-center p-6 border-2 border-dashed rounded-md outline-none transition-colors duration-300 cursor-pointer focus-visible:border-[#C4321B] ${dragActive ? "border-[#C4321B] bg-[#C4321B]/5" : "border-black/5 bg-[#ffffff] hover:bg-gray-50"} ${className}`}
       onDragEnter={handleDrag}
       onDragLeave={handleDrag}
       onDragOver={handleDrag}
       onDrop={handleDrop}
       onClick={onButtonClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onButtonClick();
+        }
+      }}
     >
       <input
         ref={inputRef}
@@ -189,7 +197,7 @@ export function DragDrop({ className = "", onFileChange, file, ...props }) {
         <div className="flex flex-col items-center justify-center space-y-2 text-sm text-[#a9a9a9] pointer-events-none">
           <svg xmlns="http://www.w3.org/2000/svg" className="w-8 h-8 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
           <p><span className="font-medium text-[#C4321B]">Click to upload</span> or drag and drop</p>
-          <p className="text-xs">Attach any relevant files</p>
+          <p className="text-xs">{hint}</p>
         </div>
       )}
     </div>

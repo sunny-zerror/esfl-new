@@ -1,10 +1,10 @@
 import { RiArrowRightLine } from "@remixicon/react";
 import React from "react";
 
-const BTN = ({ txt, variant = "B1", href }) => {
+const BTN = ({ txt, variant = "B1", href, ...props }) => {
   const isB2 = variant === "B2";
 
-  const className = `group relative capitalize inline-flex gap-x-2 h-10 items-center justify-center rounded-full  pl-4 pr-1  transition-all duration-300   ${isB2 ? "bg-[#ffffff] text-(--red)!" : "bg-(--red) text-(--red)!"
+  const className = `group relative capitalize inline-flex gap-x-2 h-10 items-center justify-center rounded-full  pl-4 pr-1  transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed   ${isB2 ? "bg-[#ffffff] text-(--red)!" : "bg-(--red) text-(--red)!"
     }`;
 
   const content = (
@@ -33,14 +33,14 @@ const BTN = ({ txt, variant = "B1", href }) => {
 
   if (href) {
     return (
-      <a href={href} className={className}>
+      <a href={href} className={className} {...props}>
         {content}
       </a>
     );
   }
 
   return (
-    <button className={className}>
+    <button className={className} {...props}>
       {content}
     </button>
   );
