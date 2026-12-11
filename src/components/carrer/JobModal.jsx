@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import React, { useEffect, useState } from "react";
 import BTN from "../common/BTN";
 import { fetchJson } from "@/utils/fetchJson";
 import ApplyForm from "./ApplyForm";
+import CareerModal from "./CareerModal";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
@@ -15,69 +15,25 @@ const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", {
 const formatDate = (isoDate) => (isoDate ? DATE_FORMAT.format(new Date(`${isoDate}T00:00:00Z`)) : "");
 
 export default function JobModal({ job, mode: initialMode, onClose }) {
-  const dialogRef = useRef(null);
   const [mode, setMode] = useState(initialMode); // "details" | "apply"
   const [busy, setBusy] = useState(false); // an application is uploading, so the modal must stay open
 
-  useEffect(() => {
-    dialogRef.current.showModal();
-    // Freeze the page behind the modal; Lenis drives the page scroll, so stop it too
-    document.body.style.overflow = "hidden";
-    window.lenis?.stop();
-    return () => {
-      document.body.style.overflow = "";
-      window.lenis?.start();
-    };
-  }, []);
-
-  const close = () => {
-    if (!busy) dialogRef.current?.close();
-  };
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="job-modal-title"
+    <CareerModal
+      eyebrow={mode === "apply" ? "Apply for" : "Job details"}
+      title={job.designation}
+      subtitle={`${job.department} · ${job.location}`}
+      busy={busy}
       onClose={onClose}
-      onCancel={(e) => {
-        if (busy) e.preventDefault();
-      }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-      className="m-0 h-dvh max-h-none w-full max-w-none items-end justify-center bg-transparent p-0 backdrop:bg-black/60 backdrop:animate-fade-in open:flex sm:items-center sm:p-6"
     >
-      <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white text-[#1F1F1F] animate-modal-in motion-reduce:animate-none sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-black/10 px-5 py-4 sm:px-7 sm:py-5">
-          <div className="min-w-0">
-            <p className="text-[0.7rem] font-semibold uppercase tracking-wider text-(--red)">
-              {mode === "apply" ? "Apply for" : "Job details"}
-            </p>
-            <h2 id="job-modal-title" className="mt-1 uppercase text-black text-xl! sm:text-2xl!">
-              {job.designation}
-            </h2>
-            <p className="mt-1 text-xs text-[#6B6B6B]">
-              {job.department} · {job.location}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            aria-label="Close"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 transition-colors hover:bg-black/10 disabled:opacity-40"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        {mode === "details" ? (
+      {(close) =>
+        mode === "details" ? (
           <JobDetails job={job} onApply={() => setMode("apply")} />
         ) : (
           <ApplyForm job={job} onBusyChange={setBusy} onViewDetails={() => setMode("details")} onDone={close} />
-        )}
-      </div>
-    </dialog>
+        )
+      }
+    </CareerModal>
   );
 }
 

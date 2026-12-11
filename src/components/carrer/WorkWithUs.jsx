@@ -1,7 +1,6 @@
 import React from "react";
 import JobVacancies from "./JobVacancies";
-
-const TALENT_POOL_URL = "https://esfl.officenet.in/Current_Job_Vacancy/TalentPoolAddCandidate.aspx";
+import { TalentPoolLink } from "./TalentPoolModal";
 
 export default function WorkWithUs() {
   return (
@@ -32,14 +31,7 @@ export default function WorkWithUs() {
             {/* Talent pool link */}
             <p className="mt-8 border-t border-white/20 pt-8 text-white text-base sm:text-lg">
               To register in applicant database for future opportunities{" "}
-              <a
-                target="_blank"
-                rel="noopener noreferrer"
-                href={TALENT_POOL_URL}
-                className="text-[#F5C451] hover:text-white underline  cursor-pointer transition-colors"
-              >
-                click here
-              </a>
+              <TalentPoolLink className="text-[#F5C451] hover:text-white underline  cursor-pointer transition-colors" />
             </p>
           </div>
 

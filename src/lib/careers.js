@@ -76,6 +76,7 @@ export async function getMasters() {
     departments: toOptions(data.Departments),
     designations: toOptions(data.Designations),
     locations: toOptions(data.Locations),
+    experienceLevels: toOptions(data.ExperienceLevels),
   };
 }
 
@@ -133,11 +134,16 @@ export async function getJob(id) {
   };
 }
 
-export async function submitApplication(application) {
-  const data = await callApi("Careers_Apply", application, 60000);
+// Shared by job applications and talent pool registrations
+async function submitCandidate(endpoint, payload) {
+  const data = await callApi(endpoint, payload, 60000);
   if (data.Status) return;
 
   // Rejections like "job closed" or "already applied" are meant for the candidate; config problems are not
-  if (!data.Message || /token/i.test(data.Message)) throw upstreamFailure("Careers_Apply", data);
+  if (!data.Message || /token/i.test(data.Message)) throw upstreamFailure(endpoint, data);
   throw new CareersError(data.Message, 422);
 }
+
+export const submitApplication = (application) => submitCandidate("Careers_Apply", application);
+
+export const submitTalentPool = (candidate) => submitCandidate("Careers_SubmitTalentPool", candidate);
