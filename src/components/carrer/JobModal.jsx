@@ -16,7 +16,13 @@ const formatDate = (isoDate) => (isoDate ? DATE_FORMAT.format(new Date(`${isoDat
 
 export default function JobModal({ job, mode: initialMode, onClose }) {
   const [mode, setMode] = useState(initialMode); // "details" | "apply"
+  const [applying, setApplying] = useState(initialMode === "apply"); // the form has been opened at least once
   const [busy, setBusy] = useState(false); // an application is uploading, so the modal must stay open
+
+  const apply = () => {
+    setApplying(true);
+    setMode("apply");
+  };
 
   return (
     <CareerModal
@@ -26,13 +32,17 @@ export default function JobModal({ job, mode: initialMode, onClose }) {
       busy={busy}
       onClose={onClose}
     >
-      {(close) =>
-        mode === "details" ? (
-          <JobDetails job={job} onApply={() => setMode("apply")} />
-        ) : (
-          <ApplyForm job={job} onBusyChange={setBusy} onViewDetails={() => setMode("details")} onDone={close} />
-        )
-      }
+      {(close) => (
+        <>
+          {mode === "details" && <JobDetails job={job} onApply={apply} />}
+          {/* Hidden rather than unmounted while the details show, so the candidate's answers and CV survive */}
+          {applying && (
+            <div className={mode === "apply" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+              <ApplyForm job={job} onBusyChange={setBusy} onViewDetails={() => setMode("details")} onDone={close} />
+            </div>
+          )}
+        </>
+      )}
     </CareerModal>
   );
 }

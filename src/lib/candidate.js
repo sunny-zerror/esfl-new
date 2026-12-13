@@ -1,6 +1,7 @@
 // Reads and validates the candidate fields shared by job applications and talent pool registrations.
 // Both forms post multipart/form-data with the CV file; the result is in OfficeNet's field names.
 import { CareersError } from "@/lib/careers";
+import { MAX_TEXT, MIN_AGE, NAME, latestBirthDate } from "@/utils/candidateRules";
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024;
 const CV_EXTENSIONS = ["pdf", "doc", "docx"];
@@ -30,18 +31,25 @@ export function readCandidate(form) {
     FirstName: field("firstName", 50),
     MiddleName: field("middleName", 50),
     LastName: field("lastName", 50),
-    PlaceOfBirth: field("placeOfBirth"),
+    PlaceOfBirth: field("placeOfBirth", MAX_TEXT),
     DateOfBirth: toOfficeNetDate(field("dateOfBirth", 10)),
     Gender: field("gender"),
     MaritalStatus: field("maritalStatus"),
     ContactNo: field("contactNo", 10),
-    Email: field("email"),
-    AltEmail: field("altEmail"),
+    Email: field("email", MAX_TEXT),
+    AltEmail: field("altEmail", MAX_TEXT),
   };
 
   if (!candidate.FirstName || !candidate.LastName) throw invalid("Please enter your first and last name.");
+  if ([candidate.FirstName, candidate.MiddleName, candidate.LastName].some((name) => name && !NAME.test(name))) {
+    throw invalid("Names can only contain letters.");
+  }
   if (!candidate.PlaceOfBirth) throw invalid("Please enter your place of birth.");
   if (!candidate.DateOfBirth) throw invalid("Please enter a valid date of birth.");
+  // ISO dates compare correctly as strings
+  if (field("dateOfBirth", 10) > latestBirthDate()) {
+    throw invalid(`You must be at least ${MIN_AGE} years old to apply.`);
+  }
   if (!GENDERS.includes(candidate.Gender)) throw invalid("Please select your gender.");
   if (!MARITAL_STATUSES.includes(candidate.MaritalStatus)) throw invalid("Please select your marital status.");
   if (!/^[6-9]\d{9}$/.test(candidate.ContactNo)) throw invalid("Please enter a valid 10-digit mobile number.");

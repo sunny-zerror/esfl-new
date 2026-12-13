@@ -5,6 +5,8 @@ import { X } from "lucide-react";
 
 // Dialog shell for the careers forms. `children` is a function given `close`, so a form can close
 // the modal when it's done. While `busy` (an upload is in flight) the modal can't be closed.
+// Only the X (or the form itself) closes it: a stray click on the backdrop or Escape would throw away
+// a half-filled form.
 export default function CareerModal({ eyebrow, title, subtitle, busy = false, onClose, children }) {
   const dialogRef = useRef(null);
 
@@ -28,12 +30,11 @@ export default function CareerModal({ eyebrow, title, subtitle, busy = false, on
       ref={dialogRef}
       aria-labelledby="career-modal-title"
       onClose={onClose}
-      onCancel={(e) => {
-        if (busy) e.preventDefault();
+      // Chrome lets a repeated Escape close the dialog despite a cancelled `cancel` event, so stop the key too
+      onKeyDown={(e) => {
+        if (e.key === "Escape") e.preventDefault();
       }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
+      onCancel={(e) => e.preventDefault()}
       className="m-0 h-dvh max-h-none w-full max-w-none items-end justify-center bg-transparent p-0 backdrop:bg-black/60 backdrop:animate-fade-in open:flex sm:items-center sm:p-6"
     >
       <div className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-white text-[#1F1F1F] animate-modal-in motion-reduce:animate-none sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-xl">

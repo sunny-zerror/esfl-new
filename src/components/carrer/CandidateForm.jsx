@@ -5,10 +5,17 @@ import { CheckCircle2 } from "lucide-react";
 import { Label, Input, DragDrop } from "../common/FormFields";
 import BTN from "../common/BTN";
 import { fetchJson } from "@/utils/fetchJson";
+import { MAX_TEXT, MIN_AGE, latestBirthDate } from "@/utils/candidateRules";
 
 const MAX_CV_MB = 5;
 const CV_EXTENSIONS = ["pdf", "doc", "docx"];
-const TODAY = new Date().toISOString().slice(0, 10);
+// Same rule as NAME in candidateRules, written for the pattern attribute
+const NAME_PATTERN = "[A-Za-z][A-Za-z .'\\-]*";
+const NAME_HINT = "Letters only";
+const AGE_MESSAGE = `You must be at least ${MIN_AGE} years old to apply.`;
+
+// The browser's own "must be on or before …" message doesn't say why
+const checkAge = (e) => e.target.setCustomValidity(e.target.validity.rangeOverflow ? AGE_MESSAGE : "");
 
 // Digits only; drops a +91 / 0 prefix from pasted or autofilled numbers
 const toMobile = (value) =>
@@ -105,19 +112,29 @@ export default function CandidateForm({
       <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-beige px-5 py-5 sm:px-7 sm:py-6">
         <fieldset disabled={sending} className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
           <Field id={id("firstName")} label="First Name" required>
-            <Input id={id("firstName")} name="firstName" required maxLength={50} autoComplete="given-name" placeholder="Enter first name" />
+            <Input id={id("firstName")} name="firstName" required maxLength={50} pattern={NAME_PATTERN} title={NAME_HINT} autoComplete="given-name" placeholder="Enter first name" />
           </Field>
           <Field id={id("middleName")} label="Middle Name">
-            <Input id={id("middleName")} name="middleName" maxLength={50} autoComplete="additional-name" placeholder="Enter middle name" />
+            <Input id={id("middleName")} name="middleName" maxLength={50} pattern={NAME_PATTERN} title={NAME_HINT} autoComplete="additional-name" placeholder="Enter middle name" />
           </Field>
           <Field id={id("lastName")} label="Last Name" required>
-            <Input id={id("lastName")} name="lastName" required maxLength={50} autoComplete="family-name" placeholder="Enter last name" />
+            <Input id={id("lastName")} name="lastName" required maxLength={50} pattern={NAME_PATTERN} title={NAME_HINT} autoComplete="family-name" placeholder="Enter last name" />
           </Field>
           <Field id={id("dateOfBirth")} label="Date of Birth" required>
-            <Input id={id("dateOfBirth")} name="dateOfBirth" type="date" required min="1940-01-01" max={TODAY} autoComplete="bday" />
+            <Input
+              id={id("dateOfBirth")}
+              name="dateOfBirth"
+              type="date"
+              required
+              min="1940-01-01"
+              max={latestBirthDate()}
+              onInput={checkAge}
+              onInvalid={checkAge}
+              autoComplete="bday"
+            />
           </Field>
           <Field id={id("placeOfBirth")} label="Place of Birth" required>
-            <Input id={id("placeOfBirth")} name="placeOfBirth" required maxLength={100} placeholder="City / town" />
+            <Input id={id("placeOfBirth")} name="placeOfBirth" required maxLength={MAX_TEXT} placeholder="City / town" />
           </Field>
           <Field id={id("contactNo")} label="Mobile Number" required>
             <Input
@@ -135,10 +152,10 @@ export default function CandidateForm({
             />
           </Field>
           <Field id={id("email")} label="Email" required>
-            <Input id={id("email")} name="email" type="email" required maxLength={100} autoComplete="email" placeholder="email@example.com" />
+            <Input id={id("email")} name="email" type="email" required maxLength={MAX_TEXT} autoComplete="email" placeholder="email@example.com" />
           </Field>
           <Field id={id("altEmail")} label="Alternate Email">
-            <Input id={id("altEmail")} name="altEmail" type="email" maxLength={100} placeholder="Optional" />
+            <Input id={id("altEmail")} name="altEmail" type="email" maxLength={MAX_TEXT} placeholder="Optional" />
           </Field>
           <ChoiceGroup idPrefix={idPrefix} name="gender" label="Gender" options={["Male", "Female"]} />
           <ChoiceGroup idPrefix={idPrefix} name="maritalStatus" label="Marital Status" options={["Single", "Married"]} />

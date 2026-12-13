@@ -141,7 +141,11 @@ async function submitCandidate(endpoint, payload) {
 
   // Rejections like "job closed" or "already applied" are meant for the candidate; config problems are not
   if (!data.Message || /token/i.test(data.Message)) throw upstreamFailure(endpoint, data);
-  throw new CareersError(data.Message, 422);
+
+  // A failed validation is a generic "Validation failed." plus one message per field; show those instead
+  const fieldErrors = (data.Errors || []).map((item) => clean(item.Message)).filter(Boolean);
+  console.warn(`Careers API: ${endpoint} rejected: ${data.Message}`, fieldErrors);
+  throw new CareersError(fieldErrors.join(" ") || data.Message, 422);
 }
 
 export const submitApplication = (application) => submitCandidate("Careers_Apply", application);
