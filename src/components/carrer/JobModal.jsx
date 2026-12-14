@@ -24,18 +24,21 @@ export default function JobModal({ job, mode: initialMode, onClose }) {
     setMode("apply");
   };
 
+  const [jobClosed, setJobClosed] = useState(false); // the details came back 404, so there's no "Apply Now"
+
+  // Opened from "Apply Now", the details are only a peek from inside the form, so there's no X:
+  // "Apply Now" in the details is the way back to the form (unless the job has closed)
+  const closable = !(initialMode === "apply" && mode === "details" && !jobClosed);
+
   return (
-    <CareerModal
-      eyebrow={mode === "apply" ? "Apply for" : "Job details"}
-      title={job.designation}
-      subtitle={`${job.department} · ${job.location}`}
-      busy={busy}
-      onClose={onClose}
-    >
+    <CareerModal eyebrow={mode === "apply" ? "Apply for" : "Job details"} title={job.designation} subtitle={`${job.department} · ${job.location}`} busy={busy} closable={closable} onClose={onClose}>
       {(close) => (
         <>
-          {mode === "details" && <JobDetails job={job} onApply={apply} />}
-          {/* Hidden rather than unmounted while the details show, so the candidate's answers and CV survive */}
+          {/* Both views stay mounted and are hidden in turn: the details load once, and the
+              candidate's answers and CV survive switching back and forth */}
+          <div className={mode === "details" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
+            <JobDetails job={job} onApply={apply} onClosedChange={setJobClosed} />
+          </div>
           {applying && (
             <div className={mode === "apply" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
               <ApplyForm job={job} onBusyChange={setBusy} onViewDetails={() => setMode("details")} onDone={close} />
@@ -47,7 +50,7 @@ export default function JobModal({ job, mode: initialMode, onClose }) {
   );
 }
 
-function JobDetails({ job, onApply }) {
+function JobDetails({ job, onApply, onClosedChange }) {
   const [detail, setDetail] = useState(null); // { job } or { error }
   const [attempt, setAttempt] = useState(0);
 
@@ -65,30 +68,54 @@ function JobDetails({ job, onApply }) {
     };
   }, [job.id, attempt]);
 
-  if (!detail) return <DetailsSkeleton />;
+  // A 404 means the job has closed, so there's nothing left to apply for
+  const closed = detail?.error?.status === 404;
 
-  if (detail.error) {
-    const closed = detail.error.status === 404;
-    return (
-      <div className="px-5 py-14 text-center sm:px-7">
-        <p className="text-sm text-[#6B6B6B]">{detail.error.message}</p>
-        {!closed && (
-          <button
-            type="button"
-            onClick={() => {
-              setDetail(null);
-              setAttempt((n) => n + 1);
-            }}
-            className="mt-3 text-xs font-semibold uppercase tracking-wide text-(--red) underline-offset-4 hover:underline"
-          >
-            Try again
-          </button>
-        )}
-      </div>
-    );
-  }
+  useEffect(() => {
+    onClosedChange(closed);
+  }, [closed, onClosedChange]);
 
-  const info = detail.job;
+  return (
+    <>
+      {!detail ? (
+        <DetailsSkeleton />
+      ) : detail.error ? (
+        <DetailsError
+          error={detail.error}
+          closed={closed}
+          onRetry={() => {
+            setDetail(null);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : (
+        <DetailsBody info={detail.job} />
+      )}
+
+      {/* Always offered (unless the job has closed), even while the details load or after they fail */}
+      {!closed && (
+        <div className="flex justify-end border-t border-black/10 px-5 py-4 sm:px-7">
+          <BTN txt="Apply Now" type="button" onClick={onApply} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function DetailsError({ error, closed, onRetry }) {
+  return (
+    <div className="min-h-0 flex-1 px-5 py-14 text-center sm:px-7">
+      <p className="text-sm text-[#6B6B6B]">{error.message}</p>
+      {!closed && (
+        <button type="button" onClick={onRetry} className="mt-3 text-xs font-semibold uppercase tracking-wide text-(--red) underline-offset-4 hover:underline">
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+function DetailsBody({ info }) {
   const facts = [
     ["Experience", info.experience],
     ["Qualification", info.qualification],
@@ -110,33 +137,27 @@ function JobDetails({ job, onApply }) {
   ].filter(Boolean);
 
   return (
-    <>
-      <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
-        {facts.length > 0 && (
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {facts.map(([label, value]) => (
-              <div key={label} className="rounded-md bg-[#FCF8F2] px-3.5 py-3">
-                <dt className="text-[0.65rem] uppercase tracking-wide text-[#6B6B6B]">{label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-black">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+    <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7 sm:py-6">
+      {facts.length > 0 && (
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {facts.map(([label, value]) => (
+            <div key={label} className="rounded-md bg-[#FCF8F2] px-3.5 py-3">
+              <dt className="text-[0.65rem] uppercase tracking-wide text-[#6B6B6B]">{label}</dt>
+              <dd className="mt-1 text-sm font-semibold text-black">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
-        {sections.map(([title, text]) => (
-          <section key={title} className="mt-6">
-            <h3 className="text-xs! uppercase tracking-wider text-(--red)">{title}</h3>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#2b2b2b]">{text}</p>
-          </section>
-        ))}
+      {sections.map(([title, text]) => (
+        <section key={title} className="mt-6">
+          <h3 className="text-xs! uppercase tracking-wider text-(--red)">{title}</h3>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#2b2b2b]">{text}</p>
+        </section>
+      ))}
 
-        <p className="mt-6 text-xs text-[#9A9A9A]">{notes.join(" · ")}</p>
-      </div>
-
-      <div className="flex justify-end border-t border-black/10 px-5 py-4 sm:px-7">
-        <BTN txt="Apply Now" type="button" onClick={onApply} />
-      </div>
-    </>
+      <p className="mt-6 text-xs text-[#9A9A9A]">{notes.join(" · ")}</p>
+    </div>
   );
 }
 

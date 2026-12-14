@@ -6,8 +6,8 @@ import { X } from "lucide-react";
 // Dialog shell for the careers forms. `children` is a function given `close`, so a form can close
 // the modal when it's done. While `busy` (an upload is in flight) the modal can't be closed.
 // Only the X (or the form itself) closes it: a stray click on the backdrop or Escape would throw away
-// a half-filled form.
-export default function CareerModal({ eyebrow, title, subtitle, busy = false, onClose, children }) {
+// a half-filled form. `closable={false}` hides the X, for a view that leads back into a form instead.
+export default function CareerModal({ eyebrow, title, subtitle, busy = false, closable = true, onClose, children }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -46,15 +46,17 @@ export default function CareerModal({ eyebrow, title, subtitle, busy = false, on
             </h2>
             {subtitle && <p className="mt-1 text-xs text-[#6B6B6B]">{subtitle}</p>}
           </div>
-          <button
-            type="button"
-            onClick={close}
-            disabled={busy}
-            aria-label="Close"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 transition-colors hover:bg-black/10 disabled:opacity-40"
-          >
-            <X className="size-4" />
-          </button>
+          {closable && (
+            <button
+              type="button"
+              onClick={close}
+              disabled={busy}
+              aria-label="Close"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-black/5 transition-colors hover:bg-black/10 disabled:opacity-40"
+            >
+              <X className="size-4" />
+            </button>
+          )}
         </div>
 
         {children(close)}

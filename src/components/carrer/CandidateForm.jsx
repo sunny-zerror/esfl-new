@@ -1,11 +1,29 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Label, Input, DragDrop } from "../common/FormFields";
 import BTN from "../common/BTN";
 import { fetchJson } from "@/utils/fetchJson";
 import { MAX_TEXT, MIN_AGE, latestBirthDate } from "@/utils/candidateRules";
+import { loadDraft, saveDraft } from "@/utils/candidateDraft";
+
+// Inputs whose values are remembered for the tab (contactNo is controlled, so it's handled separately)
+const SAVED_FIELDS = [
+  "firstName",
+  "middleName",
+  "lastName",
+  "dateOfBirth",
+  "placeOfBirth",
+  "email",
+  "altEmail",
+  "gender",
+  "maritalStatus",
+];
+
+// A File can't go in sessionStorage, so the CV is kept in memory: it survives closing
+// and reopening the form, but not a page reload
+let savedCv = null;
 
 const MAX_CV_MB = 5;
 const CV_EXTENSIONS = ["pdf", "doc", "docx"];
@@ -41,9 +59,10 @@ export default function CandidateForm({
   onBusyChange,
   onDone,
 }) {
+  const formRef = useRef(null);
   const cvRef = useRef(null);
-  const [mobile, setMobile] = useState("");
-  const [cv, setCv] = useState(null);
+  const [mobile, setMobile] = useState(() => loadDraft().contactNo || "");
+  const [cv, setCv] = useState(() => savedCv);
   const [cvError, setCvError] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
@@ -58,7 +77,23 @@ export default function CandidateForm({
     } else {
       setCvError("");
       setCv(file);
+      savedCv = file;
     }
+  };
+
+  // Refill the uncontrolled inputs from the saved draft before the form is painted
+  useLayoutEffect(() => {
+    const draft = loadDraft();
+    const { elements } = formRef.current;
+    SAVED_FIELDS.forEach((name) => {
+      if (draft[name] && elements[name]) elements[name].value = draft[name];
+    });
+  }, []);
+
+  const saveField = (e) => {
+    const { name, value } = e.target;
+    if (name === "contactNo") saveDraft({ contactNo: toMobile(value) });
+    else if (SAVED_FIELDS.includes(name)) saveDraft({ [name]: value });
   };
 
   const submit = async (e) => {
@@ -108,7 +143,7 @@ export default function CandidateForm({
   const id = (name) => `${idPrefix}-${name}`;
 
   return (
-    <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+    <form ref={formRef} onSubmit={submit} onChange={saveField} className="flex min-h-0 flex-1 flex-col">
       <div data-lenis-prevent className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-beige px-5 py-5 sm:px-7 sm:py-6">
         <fieldset disabled={sending} className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
           <Field id={id("firstName")} label="First Name" required>

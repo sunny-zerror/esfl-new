@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Select } from "../common/FormFields";
 import { fetchJson } from "@/utils/fetchJson";
+import { loadDraft, saveDraft } from "@/utils/candidateDraft";
 import CareerModal from "./CareerModal";
 import CandidateForm, { Field } from "./CandidateForm";
 
@@ -25,8 +26,17 @@ export default function TalentPoolModal({ onClose }) {
   const [busy, setBusy] = useState(false); // the registration is uploading, so the modal must stay open
   const [masters, setMasters] = useState(null); // { departments, experienceLevels } or { failed: true }
   const [attempt, setAttempt] = useState(0);
-  const [department, setDepartment] = useState("");
-  const [experienceLevel, setExperienceLevel] = useState("");
+  const [department, setDepartment] = useState(() => loadDraft().department || "");
+  const [experienceLevel, setExperienceLevel] = useState(() => loadDraft().experienceLevel || "");
+
+  const pickDepartment = (value) => {
+    setDepartment(value);
+    saveDraft({ department: value });
+  };
+  const pickExperienceLevel = (value) => {
+    setExperienceLevel(value);
+    saveDraft({ experienceLevel: value });
+  };
 
   useEffect(() => {
     let ignore = false;
@@ -70,7 +80,7 @@ export default function TalentPoolModal({ onClose }) {
           onDone={close}
         >
           <Field id="talent-department" label="Preferred Department" required>
-            <Select id="talent-department" label="Department" value={department} onChange={(e) => setDepartment(e.target.value)}>
+            <Select id="talent-department" label="Department" value={department} onChange={(e) => pickDepartment(e.target.value)}>
               {masters?.departments?.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -79,7 +89,7 @@ export default function TalentPoolModal({ onClose }) {
             </Select>
           </Field>
           <Field id="talent-experienceLevel" label="Experience" required>
-            <Select id="talent-experienceLevel" label="Experience" value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)}>
+            <Select id="talent-experienceLevel" label="Experience" value={experienceLevel} onChange={(e) => pickExperienceLevel(e.target.value)}>
               {masters?.experienceLevels?.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
