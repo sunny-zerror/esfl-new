@@ -27,7 +27,7 @@ export default function JobModal({ job, mode: initialMode, onClose }) {
   const [jobClosed, setJobClosed] = useState(false); // the details came back 404, so there's no "Apply Now"
 
   // Opened from "Apply Now", the details are only a peek from inside the form, so there's no X:
-  // "Apply Now" in the details is the way back to the form (unless the job has closed)
+  // "Back to Form" in the details is the way back (unless the job has closed)
   const closable = !(initialMode === "apply" && mode === "details" && !jobClosed);
 
   return (
@@ -37,7 +37,7 @@ export default function JobModal({ job, mode: initialMode, onClose }) {
           {/* Both views stay mounted and are hidden in turn: the details load once, and the
               candidate's answers and CV survive switching back and forth */}
           <div className={mode === "details" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
-            <JobDetails job={job} onApply={apply} onClosedChange={setJobClosed} />
+            <JobDetails job={job} backToForm={applying} onApply={apply} onClosedChange={setJobClosed} />
           </div>
           {applying && (
             <div className={mode === "apply" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>
@@ -50,7 +50,8 @@ export default function JobModal({ job, mode: initialMode, onClose }) {
   );
 }
 
-function JobDetails({ job, onApply, onClosedChange }) {
+// `backToForm`: the candidate came here from the form, so the button returns to it rather than inviting them to apply
+function JobDetails({ job, backToForm, onApply, onClosedChange }) {
   const [detail, setDetail] = useState(null); // { job } or { error }
   const [attempt, setAttempt] = useState(0);
 
@@ -95,7 +96,7 @@ function JobDetails({ job, onApply, onClosedChange }) {
       {/* Always offered (unless the job has closed), even while the details load or after they fail */}
       {!closed && (
         <div className="flex justify-end border-t border-black/10 px-5 py-4 sm:px-7">
-          <BTN txt="Apply Now" type="button" onClick={onApply} />
+          <BTN txt={backToForm ? "Back to Form" : "Apply Now"} type="button" onClick={onApply} />
         </div>
       )}
     </>
